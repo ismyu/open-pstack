@@ -1,0 +1,48 @@
+name: upstream-check
+
+on:
+  schedule:
+    - cron: "17 21 * * *"
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check upstream follow lines
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/upstream-check.py
+      - name: Trial probe — draft PR capability
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          url=$(gh pr create --draft --repo "$GITHUB_REPOSITORY" \
+            --head "$GITHUB_REF_NAME" --base main \
+            --title "[automation-trial] draft PR probe (auto-close)" \
+            --body "Capability probe for run $GITHUB_RUN_ID; closed immediately after creation.")
+          number=$(printf '%s' "$url" | grep -oE '[0-9]+$')
+          gh pr close "$number" --repo "$GITHUB_REPOSITORY"
+          echo "draft PR probe: created and closed #$number"
+      - name: Trial probe — issue capability
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if url=$(gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "[automation-trial] issue probe (auto-close)" \
+            --body "Capability probe for run $GITHUB_RUN_ID; closed immediately." 2>issue-err.txt); then
+            number=$(printf '%s' "$url" | grep -oE '[0-9]+$')
+            gh issue close "$number" --repo "$GITHUB_REPOSITORY"
+            echo "issue probe: created and closed #$number"
+          else
+            echo "issue probe: FAILED (expected while the repository has issues disabled)"
+            cat issue-err.txt
+          fi
