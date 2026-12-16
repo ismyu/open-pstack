@@ -299,6 +299,18 @@ class RunFlowTest(unittest.TestCase):
         self.assertTrue(titles[1].startswith("[upstream-check] ericlitman/open-pstack"))
 
 
+class EnsureRemoteTest(unittest.TestCase):
+    def test_adds_missing_remote_and_is_idempotent(self):
+        repo = TempRepo()
+        repo.seed()
+        mod.ensure_remote("cursor", "https://github.com/cursor/plugins.git", cwd=repo.path)
+        self.assertEqual(run_git(repo.path, "remote", "get-url", "cursor").strip(),
+                         "https://github.com/cursor/plugins.git")
+        mod.ensure_remote("cursor", "https://github.com/other/plugins.git", cwd=repo.path)
+        self.assertEqual(run_git(repo.path, "remote", "get-url", "cursor").strip(),
+                         "https://github.com/cursor/plugins.git")
+
+
 class ResolveRepoTest(unittest.TestCase):
     def test_https_origin(self):
         with mock.patch.object(mod, "git", return_value="https://github.com/ismyu/open-pstack.git\n"):

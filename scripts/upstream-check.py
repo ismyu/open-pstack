@@ -27,6 +27,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CURSOR_HEAD = "cursor/main"
 UPSTREAM_REMOTE = "upstream"
+CURSOR_REPO_URL = "https://github.com/cursor/plugins.git"
+UPSTREAM_REPO_URL = "https://github.com/ericlitman/open-pstack.git"
 UPSTREAM_REPO = "ericlitman/open-pstack"
 ISSUE_TITLE_PREFIX = "[upstream-check]"
 CURSOR_MARKER = "Cursor pstack"
@@ -363,7 +365,14 @@ ISSUE_FOOTER = (
 )
 
 
+def ensure_remote(name, url, cwd=ROOT):
+    if git_exit_code("remote", "get-url", name, cwd=cwd) != 0:
+        git("remote", "add", name, url, cwd=cwd)
+
+
 def fetch(cwd=ROOT):
+    ensure_remote("cursor", CURSOR_REPO_URL, cwd=cwd)
+    ensure_remote(UPSTREAM_REMOTE, UPSTREAM_REPO_URL, cwd=cwd)
     retry(lambda: git("fetch", "cursor", "main", "--filter=blob:none", cwd=cwd))
     retry(
         lambda: git(
